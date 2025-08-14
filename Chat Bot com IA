@@ -1,0 +1,280 @@
+
+Um assistente de chat feito no n8n.
+
+
+{
+  "name": "Simple task agent",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d9d411de-8d2d-46be-8878-1916d7450e13",
+              "name": "mensgem",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "5576f643-af60-40cf-9edb-54bf63d0a2bf",
+              "name": "id de sessao",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "f803bee7-8897-4aa3-8fa4-4d025210b721",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        560,
+        176
+      ],
+      "id": "60062d73-d44c-4af4-a2ba-9137c1b04b64",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Pchbgz2FYTKSCEB2",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.mensgem }}",
+        "options": {
+          "systemMessage": "Responda perguntas feitas por usuários seja direto e use respostas curtas."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "caa5ffb8-d921-4b7a-b95b-097dd98c8792",
+      "name": "AI Agent1",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "cef27622-d60f-4ef4-a560-17ed8b6921fa",
+      "name": "When chat message received",
+      "webhookId": "f43ece4a-af3b-46a4-9f41-b9818e9bc4fc"
+    },
+    {
+      "parameters": {
+        "toolDescription": "responde as perguntas do cliente",
+        "url": "http://google.com",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        688,
+        176
+      ],
+      "id": "b2402d62-9ee3-40f5-93ef-e283a42cd033",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "message": "={{ $json['Resposta do agente IA'] }}",
+        "waitUserReply": false,
+        "options": {
+          "memoryConnection": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        0
+      ],
+      "id": "ed86da33-110d-4fef-a644-c80a97872f5a",
+      "name": "Respond to Chat"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1008,
+        176
+      ],
+      "id": "c4cccc30-d051-4e87-8585-cfcf93d12a4c",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        0
+      ],
+      "id": "feca0272-6841-41ca-92eb-cf3e8cc722bd",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3122100c-7a66-4bf5-841e-6a469baa9a1e",
+              "name": "Resposta do agente IA",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        976,
+        0
+      ],
+      "id": "05f2f90e-682c-4097-9de8-2076e019fd86",
+      "name": "Edit Fields1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Respond to Chat",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Chat": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e6360a93-44b1-4d20-9e5b-fd6c36add49f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e1a7d899717e45ffa1b55f10f536a3db49b2582951b50b84b32c9466c6756d2"
+  },
+  "id": "YmD1ONVa60ZcqS4a",
+  "tags": []
+}
